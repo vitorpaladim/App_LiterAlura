@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # Banco de dados PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: literalura-postgres
+    environment:
+      POSTGRES_DB: literalura_db
+      POSTGRES_USER: literalura_user
+      POSTGRES_PASSWORD: literalura_pass123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - literalura-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U literalura_user -d literalura_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Aplicação Spring Boot
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: literalura-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/literalura_db
+      SPRING_DATASOURCE_USERNAME: literalura_user
+      SPRING_DATASOURCE_PASSWORD: literalura_pass123
+    ports:
+      - "8080:8080"
+    networks:
+      - literalura-network
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_data:
+
+networks:
+  literalura-network:
+    driver: bridge
